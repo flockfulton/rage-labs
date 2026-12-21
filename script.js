@@ -4,10 +4,11 @@
  * Behavior is otherwise the same as the original script.js.
  */
 
-// Placeholder images. Replace these with your own URLs later.
+// Placeholder images, served from the img/ folder.
+// Replace these files (or these paths) with your own images later.
 // One entry per .js-plane in index.html (20 total).
 const PLACEHOLDER_IMAGES = Array.from({ length: 20 }, (_, i) =>
-	`https://picsum.photos/seed/wall${i + 1}/800/600`
+	`img/wall${i + 1}.jpg`
 )
 
 // Assign the placeholder URLs before the planes are built.
