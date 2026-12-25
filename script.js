@@ -1,28 +1,10 @@
-/*
- * Image wall (v2, stage 1)
- * Stage 1 changes only: placeholder images, local libraries, no CMS.
- * Behavior is otherwise the same as the original script.js.
- */
-
-// Placeholder images, served from the img/ folder.
-// Replace these files (or these paths) with your own images later.
-// One entry per .js-plane in index.html (20 total).
-const PLACEHOLDER_IMAGES = Array.from({ length: 20 }, (_, i) =>
-	`img/wall${i + 1}.jpg`
-)
-
-// Assign the placeholder URLs before the planes are built.
-document.querySelectorAll('.js-plane').forEach((el, i) => {
-	el.dataset.src = PLACEHOLDER_IMAGES[i]
-})
-
 console.clear()
 
 let ww = window.innerWidth
 let wh = window.innerHeight
 
 const isFirefox = navigator.userAgent.indexOf('Firefox') > -1
-const isWindows = navigator.appVersion.indexOf('Win') != -1
+const isWindows = navigator.appVersion.indexOf("Win") != -1
 
 const mouseMultiplier = .6
 const firefoxMultiplier = 20
@@ -49,6 +31,8 @@ class Core {
 
 		this.isDragging = false
 
+		this.tl = gsap.timeline({ paused: true })
+
 		this.el = document.querySelector('.js-grid')
 
 		/** GL specifics **/
@@ -67,7 +51,7 @@ class Core {
 		)
 
 		document.body.appendChild(this.renderer.domElement)
-		/** GL specifics end **/
+		/** Gl specifics end **/
 
 		this.addPlanes()
 		this.addEvents()
@@ -134,7 +118,7 @@ class Core {
 		this.on.y = this.ty + clientY * 2.5
 	}
 
-	onMouseUp = () => {
+	onMouseUp = ({ clientX, clientY }) => {
 		if (!this.isDragging) return
 
 		this.isDragging = false
@@ -143,15 +127,15 @@ class Core {
 	onWheel = (e) => {
 		const { mouse, firefox } = multipliers
 
-		this.wheel.x = e.wheelDeltaX || e.deltaX * -1
+        this.wheel.x = e.wheelDeltaX || e.deltaX * -1
 		this.wheel.y = e.wheelDeltaY || e.deltaY * -1
 
-		if (isFirefox && e.deltaMode === 1) {
-			this.wheel.x *= firefox
+        if (isFirefox && e.deltaMode === 1) {
+            this.wheel.x *= firefox
 			this.wheel.y *= firefox
-		}
+        }
 
-		this.wheel.y *= mouse
+        this.wheel.y *= mouse
 		this.wheel.x *= mouse
 
 		this.tx += this.wheel.x
@@ -186,7 +170,7 @@ void main(){
   pos.x *= 1. - u_diff;
 
   vUv = uv;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.);;
 }
 `
 
@@ -294,7 +278,7 @@ class Plane extends THREE.Object3D {
 		this.rect = this.el.getBoundingClientRect()
 
 		const { left, top, width, height } = this.rect
-		const { u_res } = this.material.uniforms
+		const { u_res, u_toRes, u_pos, u_offset } = this.material.uniforms
 
 		this.xOffset = (left + (width / 2)) - (ww / 2)
 		this.yOffset = (top + (height / 2)) - (wh / 2)
