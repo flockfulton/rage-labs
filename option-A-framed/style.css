@@ -144,3 +144,26 @@ figure{
 		grid-template-columns: repeat(5, 45vw);
 	}
 }
+
+/* the box is now a section of a scrolling page */
+html, body{
+	height: auto;
+	overflow: visible;
+}
+
+.frame{
+	position: relative;
+	top: 0; left: 0;
+	transform: none;
+	width: 100%;
+	height: clamp(50vh, 45vw, 80vh); /* laptop 80vh, phone 50vh */
+}
+
+.dummy{
+	min-height: 70vh;
+	padding: 40px 24px;
+	background: #151515;
+	color: #aaa;
+	font: 18px/1.6 'Roboto', sans-serif;
+	cursor: auto;
+}
