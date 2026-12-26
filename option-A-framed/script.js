@@ -19,6 +19,7 @@ const FOCUS = 1.6     // how wide the focused area is, in cards
 const PAD = 0.93      // share of its slot a card fills (lower = bigger gaps)
 const MIN_LIGHT = 0.55 // brightness far from the center
 
+const WHEEL_EASE = 0.12 // how gently a wheel click builds up (lower = gentler)
 const THROW = 0.35     // how much of the glide after release is kept (0 = none, 1 = full)
 const TILT_ANGLE = 5   // how far (degrees) a card tips under the mouse
 const TILT_DEPTH = 1200 // perspective: lower = stronger 3D look
@@ -103,6 +104,7 @@ class Core {
 		this.diff = 0
 
 		this.wheel = { x: 0, y: 0 }
+		this.pending = { x: 0, y: 0 } // wheel movement not applied yet
 		this.max = { x: 0, y: 0 }
 
 
@@ -222,6 +224,14 @@ class Core {
 	}
 
 	tick = () => {
+		// feed the wheel in a bit at a time, so it speeds up like a drag
+		const stepX = this.pending.x * WHEEL_EASE
+		const stepY = this.pending.y * WHEEL_EASE
+		this.tx += stepX
+		this.ty += stepY
+		this.pending.x -= stepX
+		this.pending.y -= stepY
+
 		const xDiff = this.tx - this.cx
 		const yDiff = this.ty - this.cy
 
@@ -279,8 +289,8 @@ class Core {
 		this.wheel.y *= mouse
 		this.wheel.x *= mouse
 
-		this.tx += this.wheel.x
-		this.ty -= this.wheel.y
+		this.pending.x += this.wheel.x
+		this.pending.y -= this.wheel.y
 	}
 
 	onResize = () => {
