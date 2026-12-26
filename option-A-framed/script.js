@@ -17,7 +17,7 @@ const multipliers = {
 const ZOOM = 1.12     // overall size: the center card is this much bigger
 const MIN_SIZE = 0.48 // card size far from the center (1 = full size)
 const FOCUS = 1.6     // how wide the focused area is, in cards
-const PAD = 0.90      // share of its slot the center card fills (lower = bigger gaps)
+const PAD = 0.94      // share of its slot the center card fills (lower = bigger gaps)
 const PAD_EDGE = 0.97 // same for cards at the edges
 const MIN_LIGHT = 0.55 // brightness far from the center
 
