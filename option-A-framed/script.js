@@ -510,7 +510,7 @@ class Plane extends THREE.Object3D {
 		this.hx += (hx - this.hx) * 0.12
 		this.hy += (hy - this.hy) * 0.12
 		this.hover += (over - this.hover) * 0.12
-		this.mesh.scale.multiplyScalar(1 + LIFT * near * this.hover)
+		this.mesh.scale.multiplyScalar(1 + LIFT * this.strength * this.hover)
 		this.material.uniforms.u_hover.value = this.hover
 		// everything rests slightly dim; only the card under the mouse lights up
 		const rest = this.material.uniforms.u_dim.value * (canHover ? IDLE_DIM : 1)
