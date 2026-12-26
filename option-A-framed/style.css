@@ -23,7 +23,7 @@ body{
 	width: 100%;
 	height: auto;
 	display: grid;
-	grid-template-columns: repeat(5, 30vw);
+	grid-template-columns: repeat(5, 30cqw);
 
 	> div{
 		position: relative;
@@ -155,7 +155,7 @@ figure{
 
 @media (max-width: 600px){
 	.frame .grid{
-		grid-template-columns: repeat(5, 45vw);
+		grid-template-columns: repeat(5, 45cqw);
 	}
 }
 
@@ -180,4 +180,17 @@ html, body{
 	color: #aaa;
 	font: 18px/1.6 'Roboto', sans-serif;
 	cursor: auto;
+}
+
+/* side space: none on phones, grows to 5vw on each side on wide screens */
+:root{
+	--side: clamp(0px, calc((100vw - 600px) * 0.1), 5vw);
+}
+
+.frame{
+	container-type: inline-size;
+}
+
+.wrap{
+	padding: 0 var(--side);
 }

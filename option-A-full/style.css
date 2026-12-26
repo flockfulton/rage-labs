@@ -23,7 +23,7 @@ body{
 	width: 100%;
 	height: auto;
 	display: grid;
-	grid-template-columns: repeat(5, 30vw);
+	grid-template-columns: repeat(5, 30cqw);
 
 	> div{
 		position: relative;
@@ -155,7 +155,7 @@ figure{
 
 @media (max-width: 600px){
 	.frame .grid{
-		grid-template-columns: repeat(5, 45vw);
+		grid-template-columns: repeat(5, 45cqw);
 	}
 }
 
@@ -163,4 +163,17 @@ figure{
 .frame{
 	width: 100%;
 	height: 100vh;
+}
+
+/* side space: none on phones, grows to 5vw on each side on wide screens */
+:root{
+	--side: clamp(0px, calc((100vw - 600px) * 0.1), 5vw);
+}
+
+.frame{
+	container-type: inline-size;
+}
+
+.frame{
+	width: calc(100% - 2 * var(--side));
 }
