@@ -20,10 +20,10 @@ const PAD = 0.93      // share of its slot a card fills (lower = bigger gaps)
 const MIN_LIGHT = 0.55 // brightness far from the center
 
 const THROW = 0.35     // how much of the glide after release is kept (0 = none, 1 = full)
-const TILT_ANGLE = 14  // how far (degrees) a card tips under the mouse
-const TILT_DEPTH = 800 // perspective: lower = stronger 3D look
-const GLARE = 0.22     // strength of the light spot under the mouse (0 = off)
-const LIFT = 0.04      // how much a card grows under the mouse (0.04 = 4%)
+const TILT_ANGLE = 5   // how far (degrees) a card tips under the mouse
+const TILT_DEPTH = 1200 // perspective: lower = stronger 3D look
+const GLARE = 0.07     // strength of the light spot under the mouse (0 = off)
+const LIFT = 0.01      // how much a card grows under the mouse (0.04 = 4%)
 
 // where the real mouse is (touch is ignored)
 const pointer = { x: 0, y: 0, inside: false, down: false, local: null }
@@ -377,7 +377,7 @@ void main() {
 
     // glare: a soft light spot that follows the mouse
     float shine = smoothstep(0.75, 0.0, length((vUv - u_point) * vec2(u_res.x / u_res.y, 1.0)));
-    vec3 color = texel.rgb * mix(u_dim, 1.0, u_hover) + u_glare * u_hover * shine;
+    vec3 color = texel.rgb * u_dim + u_glare * u_hover * shine;
 
     gl_FragColor = vec4(color, texel.a * edge);
 }
