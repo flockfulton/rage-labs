@@ -20,7 +20,8 @@ const PAD = 0.93      // share of its slot a card fills (lower = bigger gaps)
 const MIN_LIGHT = 0.55 // brightness far from the center
 
 const THROW = 0.35     // how much of the glide after release is kept (0 = none, 1 = full)
-const HOVER_MOVE = 10  // how far (px) a card leans away from the mouse
+const TILT_ANGLE = 14  // how far (degrees) a card tips under the mouse
+const TILT_DEPTH = 800 // perspective: lower = stronger 3D look
 
 // where the real mouse is (touch is ignored)
 const pointer = { x: 0, y: 0, inside: false, down: false, local: null }
@@ -307,6 +308,9 @@ const vertexShader = `
 precision mediump float;
 
 uniform float u_diff;
+uniform vec2 u_tilt;  // rotation in radians: left/right, up/down
+uniform vec2 u_card;  // card size in px
+uniform float u_depth;
 
 varying vec2 vUv;
 
@@ -317,7 +321,16 @@ void main(){
   pos.x *= 1. - u_diff;
 
   vUv = uv;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.);
+
+  // credit card tilt: turn the card in 3D, then add perspective
+  vec3 p = vec3(pos.xy * u_card, 0.);
+  p = vec3(p.x * cos(u_tilt.x), p.y, -p.x * sin(u_tilt.x));
+  p = vec3(p.x, p.y * cos(u_tilt.y) - p.z * sin(u_tilt.y), p.y * sin(u_tilt.y) + p.z * cos(u_tilt.y));
+  float w = (u_depth - p.z) / u_depth;
+
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p.xy / u_card, 0., 1.);
+  gl_Position.z *= w;
+  gl_Position.w = w;
 }
 `
 
@@ -392,6 +405,9 @@ class Plane extends THREE.Object3D {
 			u_size: { value: new THREE.Vector2(1, 1) },
 			u_diff: { value: 0 },
 			u_dim: { value: 1 },
+			u_tilt: { value: new THREE.Vector2(0, 0) },
+			u_card: { value: new THREE.Vector2(1, 1) },
+			u_depth: { value: TILT_DEPTH },
 			u_radius: { value: TILE_RADIUS }
 		}
 
@@ -442,7 +458,7 @@ class Plane extends THREE.Object3D {
 		this.position.x = this.x
 		this.position.y = this.y
 
-		// hover: the card under the mouse leans the opposite way
+		// hover: the card tips away where the mouse is, like pressing on a credit card
 		let hx = 0
 		let hy = 0
 		const m = pointer.local
@@ -450,13 +466,15 @@ class Plane extends THREE.Object3D {
 			const dx = (m.x - this.x) / (this.mesh.scale.x / 2)
 			const dy = (m.y - this.y) / (this.mesh.scale.y / 2)
 			if (Math.abs(dx) <= 1 && Math.abs(dy) <= 1) {
-				hx = -dx * HOVER_MOVE
-				hy = -dy * HOVER_MOVE
+				hx = dx
+				hy = dy
 			}
 		}
 		this.hx += (hx - this.hx) * 0.12
 		this.hy += (hy - this.hy) * 0.12
-		this.mesh.position.set(this.hx, this.hy, 0)
+		const max_tilt = TILT_ANGLE * Math.PI / 180
+		this.material.uniforms.u_tilt.value.set(this.hx * max_tilt, -this.hy * max_tilt)
+		this.material.uniforms.u_card.value.set(this.mesh.scale.x, this.mesh.scale.y)
 	}
 
 	resize() {
