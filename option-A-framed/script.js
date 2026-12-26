@@ -181,11 +181,13 @@ class Core {
 				start.x = this.x
 				start.y = this.y
 			},
-			onDrag: follow,
-			onDragEnd() {
+			onDrag() {
+				// remember where the finger is: the glide starts from here
 				start.release = { x: this.x, y: this.y }
+				follow.call(this)
 			},
 			onThrowUpdate() {
+				if (!start.release) return
 				// keep only part of the glide
 				const x = start.release.x + (this.x - start.release.x) * THROW
 				const y = start.release.y + (this.y - start.release.y) * THROW
