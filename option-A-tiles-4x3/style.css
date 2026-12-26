@@ -130,3 +130,19 @@ figure{
 		min-height: calc(100lvh + 1px);
 	}
 }
+
+/* top strip on touch screens: a swipe starting here goes to Safari (pull-to-refresh), not the wall */
+.refresh-strip{
+	display: none;
+}
+
+@media (pointer: coarse){
+	.refresh-strip{
+		display: block;
+		position: fixed;
+		top: 0; left: 0; right: 0;
+		height: 70px;
+		z-index: 2;
+		touch-action: pan-y;
+	}
+}

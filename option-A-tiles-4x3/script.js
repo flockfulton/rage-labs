@@ -65,13 +65,8 @@ class Core {
 		this.diff = 0
 
 		this.wheel = { x: 0, y: 0 }
-		this.on = { x: 0, y: 0 }
 		this.max = { x: 0, y: 0 }
 
-		this.isDragging = false
-		this.downX = 0
-		this.downY = 0
-		this.downTime = 0
 
 		this.raycaster = new THREE.Raycaster()
 
@@ -104,11 +99,44 @@ class Core {
 	addEvents() {
 		gsap.ticker.add(this.tick)
 
-		window.addEventListener('mousemove', this.onMouseMove)
-		window.addEventListener('mousedown', this.onMouseDown)
-		window.addEventListener('mouseup', this.onMouseUp)
+		this.addDrag()
 		window.addEventListener('wheel', this.onWheel)
 		window.addEventListener('resize', this.onResize)
+	}
+
+	// Draggable moves an invisible box; the wall copies its movement
+	addDrag() {
+		gsap.registerPlugin(Draggable, InertiaPlugin)
+
+		const proxy = document.createElement('div')
+		proxy.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;visibility:hidden'
+		document.body.appendChild(proxy)
+
+		const core = this
+		let start
+
+		const follow = function () {
+			core.tx = start.tx + (this.x - start.x) * 2.5
+			core.ty = start.ty - (this.y - start.y) * 2.5
+		}
+
+		Draggable.create(proxy, {
+			type: 'x,y',
+			trigger: this.el,
+			inertia: true,
+			minimumMovement: 8,
+			onPress() {
+				// a press that stops a throw should not open a picture
+				const throwing = !!(this.tween && this.tween.isActive())
+				start = { x: this.x, y: this.y, tx: core.tx, ty: core.ty, throwing }
+			},
+			onDrag: follow,
+			onThrowUpdate: follow,
+			onClick() {
+				if (start.throwing || !lightbox.hidden) return
+				core.pickPlane(this.pointerX - window.pageXOffset, this.pointerY - window.pageYOffset)
+			}
+		})
 	}
 
 	addPlanes() {
@@ -144,37 +172,6 @@ class Core {
 				plane.update(this.cx, this.cy, this.max, this.diff, { x: 0, y: 0 }))
 
 		this.renderer.render(this.scene, this.camera)
-	}
-
-	onMouseMove = ({ clientX, clientY }) => {
-		if (!this.isDragging) return
-
-		this.tx = this.on.x + clientX * 2.5
-		this.ty = this.on.y - clientY * 2.5
-	}
-
-	onMouseDown = ({ clientX, clientY }) => {
-		if (this.isDragging || !lightbox.hidden) return
-
-		this.isDragging = true
-		this.downX = clientX
-		this.downY = clientY
-		this.downTime = Date.now()
-
-		this.on.x = this.tx - clientX * 2.5
-		this.on.y = this.ty + clientY * 2.5
-	}
-
-	onMouseUp = ({ clientX, clientY }) => {
-		if (!this.isDragging) return
-
-		this.isDragging = false
-
-		// a short, still press counts as a tap, not a drag
-		const moved = Math.hypot(clientX - this.downX, clientY - this.downY)
-		const quick = Date.now() - this.downTime < 300
-
-		if (moved < 8 && quick) this.pickPlane(clientX, clientY)
 	}
 
 	pickPlane(clientX, clientY) {

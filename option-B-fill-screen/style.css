@@ -117,3 +117,10 @@ figure{
 		background: linear-gradient(to right, #000 15%, transparent 30%, transparent 70%, #000 85%);
 	}
 }
+
+/* touch screens: finger swipes move the wall, not the page */
+@media (pointer: coarse){
+	body{
+		touch-action: none;
+	}
+}

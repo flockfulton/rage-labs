@@ -64,7 +64,6 @@ class Core {
 
 		this.diff = 0
 
-		this.wheel = { x: 0, y: 0 }
 		this.on = { x: 0, y: 0 }
 		this.max = { x: 0, y: 0 }
 
@@ -107,7 +106,23 @@ class Core {
 		window.addEventListener('mousemove', this.onMouseMove)
 		window.addEventListener('mousedown', this.onMouseDown)
 		window.addEventListener('mouseup', this.onMouseUp)
-		window.addEventListener('wheel', this.onWheel)
+
+		// VirtualScroll: mouse wheel and finger swipes
+		const scroller = new virtualScroll({
+			mouseMultiplier: multipliers.mouse,
+			firefoxMultiplier: multipliers.firefox,
+			touchMultiplier: 2.5,
+			useKeyboard: false,
+			preventTouch: true,
+			passive: false
+		})
+
+		scroller.on(({ deltaX, deltaY }) => {
+			if (!lightbox.hidden) return
+
+			this.tx += deltaX
+			this.ty -= deltaY
+		})
 		window.addEventListener('resize', this.onResize)
 	}
 
@@ -190,24 +205,6 @@ class Core {
 		)
 
 		if (hits.length) openLightbox(hits[0].object.userData.plane.el)
-	}
-
-	onWheel = (e) => {
-		const { mouse, firefox } = multipliers
-
-		this.wheel.x = e.wheelDeltaX || e.deltaX * -1
-		this.wheel.y = e.wheelDeltaY || e.deltaY * -1
-
-		if (isFirefox && e.deltaMode === 1) {
-			this.wheel.x *= firefox
-			this.wheel.y *= firefox
-		}
-
-		this.wheel.y *= mouse
-		this.wheel.x *= mouse
-
-		this.tx += this.wheel.x
-		this.ty -= this.wheel.y
 	}
 
 	onResize = () => {
