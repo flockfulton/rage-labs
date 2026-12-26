@@ -59,6 +59,7 @@ figure{
 }
 
 .lightbox-panel{
+	position: relative;
 	display: grid;
 	grid-template-columns: 1fr 1fr;
 	gap: 2rem;
@@ -96,10 +97,18 @@ figure{
 }
 
 .lightbox-close{
-	position: fixed;
-	top: 1rem;
-	right: 1rem;
-	z-index: 11;
+	position: absolute;
+	top: 6px;
+	right: 6px;
+	width: 40px;
+	height: 40px;
+	border: 0;
+	border-radius: 50%;
+	background: rgba(0, 0, 0, 0.6);
+	color: #fff;
+	font-size: 26px;
+	line-height: 1;
+	cursor: pointer;
 }
 
 

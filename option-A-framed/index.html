@@ -43,6 +43,7 @@
 
     <div class="lightbox js-lightbox" hidden>
         <div class="lightbox-panel">
+            <button class="lightbox-close js-close" type="button" aria-label="Close">&times;</button>
             <img class="lightbox-img js-lb-img" alt="">
             <div class="lightbox-text">
                 <h2 class="js-lb-title"></h2>
@@ -50,12 +51,12 @@
                 <a class="cta js-lb-cta" href="#contact">Ask about a project like this</a>
             </div>
         </div>
-        <button class="lightbox-close js-close" type="button">Close</button>
     </div>
 
     <script src='https://unpkg.co/gsap@3/dist/gsap.min.js'></script>
     <script src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'></script>
     <script src='https://cdn.jsdelivr.net/npm/gsap@3/dist/Draggable.min.js'></script>
+    <script src='https://cdn.jsdelivr.net/npm/gsap@3/dist/InertiaPlugin.min.js'></script>
     <script src="./script.js"></script>
 </body>
 </html>

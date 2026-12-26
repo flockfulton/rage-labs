@@ -43,6 +43,15 @@ function closeLightbox() {
 }
 
 document.querySelector('.js-close').addEventListener('click', closeLightbox)
+
+let pressedOutside = false
+lightbox.addEventListener('pointerdown', (e) => {
+	pressedOutside = e.target === lightbox
+})
+lightbox.addEventListener('click', (e) => {
+	if (pressedOutside && e.target === lightbox) closeLightbox()
+	pressedOutside = false
+})
 window.addEventListener('keydown', (e) => {
 	if (e.key === 'Escape') closeLightbox()
 })
@@ -111,7 +120,7 @@ class Core {
 
 	// Draggable moves an invisible box; the wall copies its movement
 	addDrag() {
-		gsap.registerPlugin(Draggable)
+		gsap.registerPlugin(Draggable, InertiaPlugin)
 
 		const proxy = document.createElement('div')
 		proxy.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;visibility:hidden'
@@ -129,8 +138,13 @@ class Core {
 			type: 'x,y',
 			trigger: this.el,
 			minimumMovement: 8,
+			inertia: true,
+			minDuration: 0.1,
+			maxDuration: 0.25, // longer = more throw
 			onPress() {
-				start = { x: this.x, y: this.y, tx: core.tx, ty: core.ty }
+				// a press that stops a throw should not open a picture
+				const throwing = !!(this.tween && this.tween.isActive())
+				start = { x: this.x, y: this.y, tx: core.tx, ty: core.ty, throwing }
 			},
 			onDragStart() {
 				// start counting from here, so the wall does not jump by the tap allowance
@@ -138,8 +152,9 @@ class Core {
 				start.y = this.y
 			},
 			onDrag: follow,
+			onThrowUpdate: follow,
 			onClick() {
-				if (!lightbox.hidden) return
+				if (start.throwing || !lightbox.hidden) return
 				const box = frame.getBoundingClientRect()
 				core.pickPlane(this.pointerX - window.pageXOffset - box.left, this.pointerY - window.pageYOffset - box.top)
 			}
