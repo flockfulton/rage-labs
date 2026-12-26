@@ -20,6 +20,7 @@ const PAD = 0.93      // share of its slot a card fills (lower = bigger gaps)
 const MIN_LIGHT = 0.55 // brightness far from the center
 
 const WHEEL_EASE = 0.12 // how gently a wheel click builds up (lower = gentler)
+const SMOKE = 1       // cloudy edges on the wall pictures (1 = on, 0 = off)
 const THROW = 0.35     // how much of the glide after release is kept (0 = none, 1 = full)
 const TILT_ANGLE = 5   // how far (degrees) a card tips under the mouse
 const TILT_DEPTH = 1200 // perspective: lower = stronger 3D look
@@ -360,6 +361,8 @@ uniform float u_dim;
 uniform float u_hover;  // 0 = not hovered, 1 = hovered
 uniform vec2 u_point;   // mouse position on the card, 0 to 1
 uniform float u_glare;
+uniform float u_smoke;
+uniform float u_seed;   // gives every card its own cloud shape
 
 uniform sampler2D u_texture;
 
@@ -379,6 +382,18 @@ vec2 cover(vec2 screenSize, vec2 imageSize, vec2 uv) {
 
 varying vec2 vUv;
 
+// soft random pattern, 0 to 1
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+             mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float cloud(vec2 p) {
+  return 0.57 * noise(p) + 0.29 * noise(p * 2.1) + 0.14 * noise(p * 4.3);
+}
+
 void main() {
     vec2 uvCover = cover(u_res, u_size, vUv);
     vec4 texel = texture2D(u_texture, uvCover);
@@ -392,6 +407,12 @@ void main() {
     // glare: a soft light spot that follows the mouse
     float shine = smoothstep(0.75, 0.0, length((vUv - u_point) * vec2(u_res.x / u_res.y, 1.0)));
     vec3 color = texel.rgb * u_dim + u_glare * u_hover * shine;
+
+    // smoke: fade the edge out unevenly; always fully clear at the card's border
+    float size = min(u_res.x, u_res.y);
+    vec2 at = vUv * vec2(u_res.x / u_res.y, 1.0) * 4.0 + u_seed;
+    float wisp = 1.0 - smoothstep(-0.22 * size, 0.0, d + cloud(at) * 0.2 * size);
+    edge = mix(edge, wisp, u_smoke);
 
     gl_FragColor = vec4(color, texel.a * edge);
 }
@@ -435,6 +456,8 @@ class Plane extends THREE.Object3D {
 			u_hover: { value: 0 },
 			u_point: { value: new THREE.Vector2(0.5, 0.5) },
 			u_glare: { value: GLARE },
+			u_smoke: { value: SMOKE },
+			u_seed: { value: (i % 25) * 7.3 },
 			u_radius: { value: TILE_RADIUS }
 		}
 
