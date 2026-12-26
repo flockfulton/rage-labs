@@ -108,7 +108,7 @@ class Core {
 
 	// Draggable moves an invisible box; the wall copies its movement
 	addDrag() {
-		gsap.registerPlugin(Draggable, InertiaPlugin)
+		gsap.registerPlugin(Draggable)
 
 		const proxy = document.createElement('div')
 		proxy.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;visibility:hidden'
@@ -125,17 +125,18 @@ class Core {
 		Draggable.create(proxy, {
 			type: 'x,y',
 			trigger: this.el,
-			inertia: true,
 			minimumMovement: 8,
 			onPress() {
-				// a press that stops a throw should not open a picture
-				const throwing = !!(this.tween && this.tween.isActive())
-				start = { x: this.x, y: this.y, tx: core.tx, ty: core.ty, throwing }
+				start = { x: this.x, y: this.y, tx: core.tx, ty: core.ty }
+			},
+			onDragStart() {
+				// start counting from here, so the wall does not jump by the tap allowance
+				start.x = this.x
+				start.y = this.y
 			},
 			onDrag: follow,
-			onThrowUpdate: follow,
 			onClick() {
-				if (start.throwing || !lightbox.hidden) return
+				if (!lightbox.hidden) return
 				const box = frame.getBoundingClientRect()
 				core.pickPlane(this.pointerX - window.pageXOffset - box.left, this.pointerY - window.pageYOffset - box.top)
 			}
