@@ -14,7 +14,8 @@ const multipliers = {
 	firefox: isWindows ? firefoxMultiplier * 2 : firefoxMultiplier
 }
 
-const MIN_SIZE = 0.6  // card size far from the center (1 = full size)
+const ZOOM = 1.12     // overall size: the center card is this much bigger
+const MIN_SIZE = 0.48 // card size far from the center (1 = full size)
 const FOCUS = 1.6     // how wide the focused area is, in cards
 const PAD = 0.93      // share of its slot a card fills (lower = bigger gaps)
 const MIN_LIGHT = 0.55 // brightness far from the center
@@ -471,12 +472,12 @@ class Plane extends THREE.Object3D {
 
 		// size by distance, and pull outer cards inward by the matching amount
 		const near = 1 / Math.cosh(r / FOCUS) ** 2
-		const size = MIN_SIZE + (1 - MIN_SIZE) * near
+		const size = (MIN_SIZE + (1 - MIN_SIZE) * near) * ZOOM
 		const reach = MIN_SIZE * r + (1 - MIN_SIZE) * FOCUS * Math.tanh(r / FOCUS)
 		const pull = r ? reach / r : 1
 
-		this.x = u * pull * cw
-		this.y = v * pull * ch
+		this.x = u * pull * cw * ZOOM
+		this.y = v * pull * ch * ZOOM
 
 		u_diff.value = diff
 		this.material.uniforms.u_dim.value = MIN_LIGHT + (1 - MIN_LIGHT) * near
