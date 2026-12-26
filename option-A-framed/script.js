@@ -356,10 +356,10 @@ class Plane extends THREE.Object3D {
 
 		u_diff.value = diff
 
-		// magnify tiles near the pointer, shrink the far ones (max growth 5%, fits the gap)
+		// card size by distance from the center: 86% in the middle (wider gap), up to 96% far out (narrower gap)
 		const reach = Math.max(ww, wh) * 0.35
 		const dist = Math.hypot(this.x - lens.x, this.y - lens.y)
-		const f = 0.9 + 0.15 * Math.exp(-(dist * dist) / (reach * reach))
+		const f = 0.96 - 0.1 * Math.exp(-(dist * dist) / (reach * reach))
 		this.mesh.scale.set(this.rect.width * f, this.rect.height * f, 1)
 
 		this.position.x = this.x
