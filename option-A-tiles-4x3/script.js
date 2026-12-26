@@ -42,6 +42,17 @@ window.addEventListener('keydown', (e) => {
 	if (e.key === 'Escape') closeLightbox()
 })
 
+/** FILL **/
+// on tall screens (phones) add more rows of the same tiles, so the wall covers the whole screen
+function fillGrid() {
+	const grid = document.querySelector('.js-grid')
+	const tiles = [...grid.children]
+
+	for (let n = 0; n < 20 && grid.offsetHeight < wh * 1.5; n++) {
+		tiles.forEach(tile => grid.appendChild(tile.cloneNode(true)))
+	}
+}
+
 /** CORE **/
 class Core {
 
@@ -84,6 +95,7 @@ class Core {
 		document.body.appendChild(this.renderer.domElement)
 		/** Gl specifics end **/
 
+		fillGrid()
 		this.addPlanes()
 		this.addEvents()
 		this.resize()
