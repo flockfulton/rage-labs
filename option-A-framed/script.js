@@ -411,7 +411,9 @@ void main() {
     // smoke: fade the edge out unevenly; always fully clear at the card's border
     float size = min(u_res.x, u_res.y);
     vec2 at = vUv * vec2(u_res.x / u_res.y, 1.0) * 4.0 + u_seed;
-    float wisp = 1.0 - smoothstep(-0.22 * size, 0.0, d + cloud(at) * 0.2 * size);
+    vec2 rq = abs(p) - (u_res * 0.5 - 0.35 * size); // very round corners for the smoke shape
+    float rd = length(max(rq, 0.0)) + min(max(rq.x, rq.y), 0.0) - 0.35 * size;
+    float wisp = 1.0 - smoothstep(-0.22 * size, 0.0, rd + cloud(at) * 0.2 * size);
     edge = mix(edge, wisp, u_smoke);
 
     gl_FragColor = vec4(color, texel.a * edge);
