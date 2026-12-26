@@ -18,6 +18,22 @@ const MIN_SIZE = 0.6  // card size far from the center (1 = full size)
 const FOCUS = 1.6     // how wide the focused area is, in cards
 const PAD = 0.93      // share of its slot a card fills (lower = bigger gaps)
 const MIN_LIGHT = 0.55 // brightness far from the center
+
+const THROW = 0.35     // how much of the glide after release is kept (0 = none, 1 = full)
+const HOVER_MOVE = 10  // how far (px) a card leans away from the mouse
+
+// where the real mouse is (touch is ignored)
+const pointer = { x: 0, y: 0, inside: false, down: false, local: null }
+const trackPointer = (e) => {
+	if (e.pointerType !== 'mouse') return
+	pointer.x = e.clientX
+	pointer.y = e.clientY
+	pointer.down = e.buttons > 0
+	pointer.inside = true
+}
+;['pointermove', 'pointerdown', 'pointerup'].forEach(type =>
+	window.addEventListener(type, trackPointer, { capture: true, passive: true }))
+document.documentElement.addEventListener('pointerleave', () => { pointer.inside = false })
 const TILE_RADIUS = 4 // px, subtle rounded corners
 const STAGGER = 0.1   // depth step between columns (vertical) and rows (horizontal)
 
@@ -153,8 +169,8 @@ class Core {
 			trigger: this.el,
 			minimumMovement: 8,
 			inertia: true,
-			minDuration: 0.1,
-			maxDuration: 0.25, // longer = more throw
+			minDuration: 0.2,
+			maxDuration: 0.5, // longer = softer stop
 			onPress() {
 				// a press that stops a throw should not open a picture
 				const throwing = !!(this.tween && this.tween.isActive())
@@ -166,7 +182,15 @@ class Core {
 				start.y = this.y
 			},
 			onDrag: follow,
-			onThrowUpdate: follow,
+			onDragEnd() {
+				start.release = { x: this.x, y: this.y }
+			},
+			onThrowUpdate() {
+				// keep only part of the glide
+				const x = start.release.x + (this.x - start.release.x) * THROW
+				const y = start.release.y + (this.y - start.release.y) * THROW
+				follow.call({ x, y })
+			},
 			onClick() {
 				if (start.throwing || !lightbox.hidden) return
 				const box = frame.getBoundingClientRect()
@@ -202,6 +226,13 @@ class Core {
 			Math.abs(yDiff * 0.0001),
 			Math.abs(xDiff * 0.0001)
 		)
+
+		// mouse position measured from the middle of the box; checked every frame,
+		// so it also works while the page scrolls under a still mouse
+		const box = frame.getBoundingClientRect()
+		pointer.local = pointer.inside && !pointer.down && lightbox.hidden
+			? { x: pointer.x - box.left - ww / 2, y: wh / 2 - (pointer.y - box.top) }
+			: null
 
 		this.planes.length
 			&& this.planes.forEach(plane =>
@@ -344,6 +375,9 @@ class Plane extends THREE.Object3D {
 
 		this.my = 1 - ((i % 5) * STAGGER)                    // vertical depth (per column)
 
+		this.hx = 0
+		this.hy = 0
+
 		this.shift = Math.floor(i / 5) % 2   // every other row sits half a card over
 
 		this.geometry = geometry
@@ -405,6 +439,22 @@ class Plane extends THREE.Object3D {
 
 		this.position.x = this.x
 		this.position.y = this.y
+
+		// hover: the card under the mouse leans the opposite way
+		let hx = 0
+		let hy = 0
+		const m = pointer.local
+		if (m) {
+			const dx = (m.x - this.x) / (this.mesh.scale.x / 2)
+			const dy = (m.y - this.y) / (this.mesh.scale.y / 2)
+			if (Math.abs(dx) <= 1 && Math.abs(dy) <= 1) {
+				hx = -dx * HOVER_MOVE
+				hy = -dy * HOVER_MOVE
+			}
+		}
+		this.hx += (hx - this.hx) * 0.12
+		this.hy += (hy - this.hy) * 0.12
+		this.mesh.position.set(this.hx, this.hy, 0)
 	}
 
 	resize() {
@@ -432,4 +482,4 @@ class Plane extends THREE.Object3D {
 	}
 }
 
-new Core()
+const core = new Core()
