@@ -1,4 +1,5 @@
 const frame = document.querySelector('.js-frame')
+const WHEEL_PAUSE = 250 // ms without scrolling before the wall takes over
 let ww = frame.clientWidth
 let wh = frame.clientHeight
 
@@ -114,7 +115,20 @@ class Core {
 		gsap.ticker.add(this.tick)
 
 		this.addDrag()
-		window.addEventListener('wheel', this.onWheel)
+		// the wheel belongs to whatever it started on, until it pauses
+		let lastWheel = -Infinity
+		let wallOwns = false
+		window.addEventListener('wheel', (e) => {
+			if (e.timeStamp - lastWheel > WHEEL_PAUSE) wallOwns = frame.contains(e.target)
+			lastWheel = e.timeStamp
+		}, { capture: true, passive: true })
+
+		frame.addEventListener('wheel', (e) => {
+			// page scroll passing through, or Ctrl + scroll (zoom): leave it to the browser
+			if (!wallOwns || e.ctrlKey) return
+			e.preventDefault()
+			this.onWheel(e)
+		}, { passive: false })
 		window.addEventListener('resize', this.onResize)
 	}
 
