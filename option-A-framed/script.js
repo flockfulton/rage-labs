@@ -352,7 +352,7 @@ void main(){
 `
 
 const fragmentShader = `
-precision mediump float;
+precision highp float; // phones need this for the smoke pattern
 
 uniform vec2 u_res;
 uniform vec2 u_size;
