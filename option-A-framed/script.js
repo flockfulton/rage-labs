@@ -17,7 +17,8 @@ const multipliers = {
 const ZOOM = 1.12     // overall size: the center card is this much bigger
 const MIN_SIZE = 0.48 // card size far from the center (1 = full size)
 const FOCUS = 1.6     // how wide the focused area is, in cards
-const PAD = 0.93      // share of its slot a card fills (lower = bigger gaps)
+const PAD = 0.90      // share of its slot the center card fills (lower = bigger gaps)
+const PAD_EDGE = 0.97 // same for cards at the edges
 const MIN_LIGHT = 0.55 // brightness far from the center
 
 const WHEEL_EASE = 0.12 // how gently a wheel click builds up (lower = gentler)
@@ -481,7 +482,8 @@ class Plane extends THREE.Object3D {
 
 		u_diff.value = diff
 		this.material.uniforms.u_dim.value = MIN_LIGHT + (1 - MIN_LIGHT) * near
-		this.mesh.scale.set(this.rect.width * size * PAD, this.rect.height * size * PAD, 1)
+		const fill = PAD_EDGE + (PAD - PAD_EDGE) * near
+		this.mesh.scale.set(this.rect.width * size * fill, this.rect.height * size * fill, 1)
 
 		this.position.x = this.x
 		this.position.y = this.y
