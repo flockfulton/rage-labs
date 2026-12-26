@@ -1,4 +1,5 @@
 const frame = document.querySelector('.js-frame')
+const WHEEL_PAUSE = 250 // ms without scrolling before the wall takes over
 let ww = frame.clientWidth
 let wh = frame.clientHeight
 
@@ -13,10 +14,36 @@ const multipliers = {
 	firefox: isWindows ? firefoxMultiplier * 2 : firefoxMultiplier
 }
 
-const MIN_SIZE = 0.6  // card size far from the center (1 = full size)
+const ZOOM = 1.12     // overall size: the center card is this much bigger
+const MIN_SIZE = 0.48 // card size far from the center (1 = full size)
 const FOCUS = 1.6     // how wide the focused area is, in cards
-const PAD = 0.93      // share of its slot a card fills (lower = bigger gaps)
+const PAD = 0.94      // share of its slot the center card fills (lower = bigger gaps)
+const PAD_EDGE = 0.97 // same for cards at the edges
 const MIN_LIGHT = 0.55 // brightness far from the center
+
+const WHEEL_EASE = 0.12 // how gently a wheel click builds up (lower = gentler)
+const THROW = 0.35     // how much of the glide after release is kept (0 = none, 1 = full)
+const TILT_ANGLE = 5   // how far (degrees) a card tips under the mouse
+const TILT_DEPTH = 1200 // perspective: lower = stronger 3D look
+const GLARE = 0.07     // strength of the light spot under the mouse (0 = off)
+const LIFT = 0.01      // how much a card grows under the mouse (0.04 = 4%)
+
+const IDLE_DIM = 0.75 // brightness of cards before the mouse is on them (1 = no dimming)
+const canHover = matchMedia('(hover: hover)').matches // phones have no hover, so no dimming there
+const LIGHT_SHIFT = 0.35 // how far the light moves away from the mouse (0 = stays centered)
+
+// where the real mouse is (touch is ignored)
+const pointer = { x: 0, y: 0, inside: false, down: false, local: null }
+const trackPointer = (e) => {
+	if (e.pointerType !== 'mouse') return
+	pointer.x = e.clientX
+	pointer.y = e.clientY
+	pointer.down = e.buttons > 0
+	pointer.inside = true
+}
+;['pointermove', 'pointerdown', 'pointerup'].forEach(type =>
+	window.addEventListener(type, trackPointer, { capture: true, passive: true }))
+document.documentElement.addEventListener('pointerleave', () => { pointer.inside = false })
 const TILE_RADIUS = 4 // px, subtle rounded corners
 const STAGGER = 0.1   // depth step between columns (vertical) and rows (horizontal)
 
@@ -79,6 +106,7 @@ class Core {
 		this.diff = 0
 
 		this.wheel = { x: 0, y: 0 }
+		this.pending = { x: 0, y: 0 } // wheel movement not applied yet
 		this.max = { x: 0, y: 0 }
 
 
@@ -108,13 +136,31 @@ class Core {
 		this.addPlanes()
 		this.addEvents()
 		this.resize()
+
+		// start with one card dead center
+		const mid = this.planes[2]
+		this.tx = this.cx = mid.xOffset - mid.shift * (mid.rect.width + 1) / 2
+		this.ty = this.cy = mid.yOffset
 	}
 
 	addEvents() {
 		gsap.ticker.add(this.tick)
 
 		this.addDrag()
-		window.addEventListener('wheel', this.onWheel)
+		// the wheel belongs to whatever it started on, until it pauses
+		let lastWheel = -Infinity
+		let wallOwns = false
+		window.addEventListener('wheel', (e) => {
+			if (e.timeStamp - lastWheel > WHEEL_PAUSE) wallOwns = frame.contains(e.target)
+			lastWheel = e.timeStamp
+		}, { capture: true, passive: true })
+
+		frame.addEventListener('wheel', (e) => {
+			// page scroll passing through, or Ctrl + scroll (zoom): leave it to the browser
+			if (!wallOwns || e.ctrlKey) return
+			e.preventDefault()
+			this.onWheel(e)
+		}, { passive: false })
 		window.addEventListener('resize', this.onResize)
 	}
 
@@ -139,8 +185,8 @@ class Core {
 			trigger: this.el,
 			minimumMovement: 8,
 			inertia: true,
-			minDuration: 0.1,
-			maxDuration: 0.25, // longer = more throw
+			minDuration: 0.2,
+			maxDuration: 0.5, // longer = softer stop
 			onPress() {
 				// a press that stops a throw should not open a picture
 				const throwing = !!(this.tween && this.tween.isActive())
@@ -151,8 +197,18 @@ class Core {
 				start.x = this.x
 				start.y = this.y
 			},
-			onDrag: follow,
-			onThrowUpdate: follow,
+			onDrag() {
+				// remember where the finger is: the glide starts from here
+				start.release = { x: this.x, y: this.y }
+				follow.call(this)
+			},
+			onThrowUpdate() {
+				if (!start.release) return
+				// keep only part of the glide
+				const x = start.release.x + (this.x - start.release.x) * THROW
+				const y = start.release.y + (this.y - start.release.y) * THROW
+				follow.call({ x, y })
+			},
 			onClick() {
 				if (start.throwing || !lightbox.hidden) return
 				const box = frame.getBoundingClientRect()
@@ -175,6 +231,14 @@ class Core {
 	}
 
 	tick = () => {
+		// feed the wheel in a bit at a time, so it speeds up like a drag
+		const stepX = this.pending.x * WHEEL_EASE
+		const stepY = this.pending.y * WHEEL_EASE
+		this.tx += stepX
+		this.ty += stepY
+		this.pending.x -= stepX
+		this.pending.y -= stepY
+
 		const xDiff = this.tx - this.cx
 		const yDiff = this.ty - this.cy
 
@@ -188,6 +252,13 @@ class Core {
 			Math.abs(yDiff * 0.0001),
 			Math.abs(xDiff * 0.0001)
 		)
+
+		// mouse position measured from the middle of the box; checked every frame,
+		// so it also works while the page scrolls under a still mouse
+		const box = frame.getBoundingClientRect()
+		pointer.local = pointer.inside && !pointer.down && lightbox.hidden
+			? { x: pointer.x - box.left - ww / 2, y: wh / 2 - (pointer.y - box.top) }
+			: null
 
 		this.planes.length
 			&& this.planes.forEach(plane =>
@@ -225,8 +296,8 @@ class Core {
 		this.wheel.y *= mouse
 		this.wheel.x *= mouse
 
-		this.tx += this.wheel.x
-		this.ty -= this.wheel.y
+		this.pending.x += this.wheel.x
+		this.pending.y -= this.wheel.y
 	}
 
 	onResize = () => {
@@ -260,6 +331,9 @@ const vertexShader = `
 precision mediump float;
 
 uniform float u_diff;
+uniform vec2 u_tilt;  // rotation in radians: left/right, up/down
+uniform vec2 u_card;  // card size in px
+uniform float u_depth;
 
 varying vec2 vUv;
 
@@ -270,7 +344,16 @@ void main(){
   pos.x *= 1. - u_diff;
 
   vUv = uv;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.);
+
+  // credit card tilt: turn the card in 3D, then add perspective
+  vec3 p = vec3(pos.xy * u_card, 0.);
+  p = vec3(p.x * cos(u_tilt.x), p.y, -p.x * sin(u_tilt.x));
+  p = vec3(p.x, p.y * cos(u_tilt.y) - p.z * sin(u_tilt.y), p.y * sin(u_tilt.y) + p.z * cos(u_tilt.y));
+  float w = (u_depth - p.z) / u_depth;
+
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p.xy / u_card, 0., 1.);
+  gl_Position.z *= w;
+  gl_Position.w = w;
 }
 `
 
@@ -281,6 +364,9 @@ uniform vec2 u_res;
 uniform vec2 u_size;
 uniform float u_radius;
 uniform float u_dim;
+uniform float u_hover;  // 0 = not hovered, 1 = hovered
+uniform vec2 u_point;   // mouse position on the card, 0 to 1
+uniform float u_glare;
 
 uniform sampler2D u_texture;
 
@@ -310,7 +396,11 @@ void main() {
     float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - u_radius;
     float edge = 1.0 - smoothstep(-0.5, 0.5, d);
 
-    gl_FragColor = vec4(texel.rgb * u_dim, texel.a * edge);
+    // glare: a soft light spot that follows the mouse
+    float shine = smoothstep(0.75, 0.0, length((vUv - u_point) * vec2(u_res.x / u_res.y, 1.0)));
+    vec3 color = texel.rgb * u_dim + u_glare * u_hover * shine;
+
+    gl_FragColor = vec4(color, texel.a * edge);
 }
 `
 
@@ -330,6 +420,10 @@ class Plane extends THREE.Object3D {
 
 		this.my = 1 - ((i % 5) * STAGGER)                    // vertical depth (per column)
 
+		this.hx = 0
+		this.hy = 0
+		this.hover = 0
+
 		this.shift = Math.floor(i / 5) % 2   // every other row sits half a card over
 
 		this.geometry = geometry
@@ -342,6 +436,12 @@ class Plane extends THREE.Object3D {
 			u_size: { value: new THREE.Vector2(1, 1) },
 			u_diff: { value: 0 },
 			u_dim: { value: 1 },
+			u_tilt: { value: new THREE.Vector2(0, 0) },
+			u_card: { value: new THREE.Vector2(1, 1) },
+			u_depth: { value: TILT_DEPTH },
+			u_hover: { value: 0 },
+			u_point: { value: new THREE.Vector2(0.5, 0.5) },
+			u_glare: { value: GLARE },
 			u_radius: { value: TILE_RADIUS }
 		}
 
@@ -378,19 +478,49 @@ class Plane extends THREE.Object3D {
 
 		// size by distance, and pull outer cards inward by the matching amount
 		const near = 1 / Math.cosh(r / FOCUS) ** 2
-		const size = MIN_SIZE + (1 - MIN_SIZE) * near
+		const size = (MIN_SIZE + (1 - MIN_SIZE) * near) * ZOOM
 		const reach = MIN_SIZE * r + (1 - MIN_SIZE) * FOCUS * Math.tanh(r / FOCUS)
 		const pull = r ? reach / r : 1
 
-		this.x = u * pull * cw
-		this.y = v * pull * ch
+		this.x = u * pull * cw * ZOOM
+		this.y = v * pull * ch * ZOOM
 
 		u_diff.value = diff
 		this.material.uniforms.u_dim.value = MIN_LIGHT + (1 - MIN_LIGHT) * near
-		this.mesh.scale.set(this.rect.width * size * PAD, this.rect.height * size * PAD, 1)
+		const fill = PAD_EDGE + (PAD - PAD_EDGE) * near
+		this.mesh.scale.set(this.rect.width * size * fill, this.rect.height * size * fill, 1)
 
 		this.position.x = this.x
 		this.position.y = this.y
+
+		// hover: the card tips away where the mouse is, like pressing on a credit card
+		let hx = 0
+		let hy = 0
+		let over = 0
+		const m = pointer.local
+		if (m) {
+			const dx = (m.x - this.x) / (this.mesh.scale.x / 2)
+			const dy = (m.y - this.y) / (this.mesh.scale.y / 2)
+			if (Math.abs(dx) <= 1 && Math.abs(dy) <= 1) {
+				hx = dx
+				hy = dy
+				over = 1
+			}
+		}
+		this.hx += (hx - this.hx) * 0.12
+		this.hy += (hy - this.hy) * 0.12
+		this.hover += (over - this.hover) * 0.12
+		this.mesh.scale.multiplyScalar(1 + LIFT * this.strength * this.hover)
+		this.material.uniforms.u_hover.value = this.hover
+		// everything rests slightly dim; only the card under the mouse lights up
+		const rest = this.material.uniforms.u_dim.value * (canHover ? IDLE_DIM : 1)
+		this.material.uniforms.u_dim.value = rest + (1 - rest) * this.hover
+		this.material.uniforms.u_point.value.set(0.5 - this.hx * LIGHT_SHIFT, 0.5 - this.hy * LIGHT_SHIFT)
+		// full effect in the center, gentle at the edges so cards don't touch
+		this.strength = near * near
+		const max_tilt = TILT_ANGLE * this.strength * Math.PI / 180
+		this.material.uniforms.u_tilt.value.set(this.hx * max_tilt, -this.hy * max_tilt)
+		this.material.uniforms.u_card.value.set(this.mesh.scale.x, this.mesh.scale.y)
 	}
 
 	resize() {
@@ -418,4 +548,4 @@ class Plane extends THREE.Object3D {
 	}
 }
 
-new Core()
+const core = new Core()
