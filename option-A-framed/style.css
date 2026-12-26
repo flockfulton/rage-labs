@@ -126,6 +126,11 @@ figure{
 	overflow: hidden;
 }
 
+/* wider gaps between cards; card size stays the same */
+.frame .grid{
+	gap: 1.5vw;
+}
+
 .frame .grid, .frame canvas{
 	position: absolute;
 }

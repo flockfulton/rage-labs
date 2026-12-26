@@ -13,6 +13,7 @@ const multipliers = {
 	firefox: isWindows ? firefoxMultiplier * 2 : firefoxMultiplier
 }
 
+const SPREAD = 0.18   // extra gap in the middle (0 = off)
 const TILE_RADIUS = 4 // px, subtle rounded corners
 const STAGGER = 0.1   // depth step between columns (vertical) and rows (horizontal)
 
@@ -226,8 +227,10 @@ class Core {
 	}
 
 	resize = () => {
-		this.max.x = this.el.scrollWidth
-		this.max.y = this.el.scrollHeight
+		// one repeat of the wall includes the gap after the last card
+		const gap = parseFloat(getComputedStyle(this.el).columnGap) || 0
+		this.max.x = this.el.scrollWidth + gap
+		this.max.y = this.el.scrollHeight + gap
 	}
 }
 
@@ -356,11 +359,12 @@ class Plane extends THREE.Object3D {
 
 		u_diff.value = diff
 
-		// card size by distance from the center: 86% in the middle (wider gap), up to 96% far out (narrower gap)
-		const reach = Math.max(ww, wh) * 0.35
-		const dist = Math.hypot(this.x - lens.x, this.y - lens.y)
-		const f = 0.96 - 0.1 * Math.exp(-(dist * dist) / (reach * reach))
-		this.mesh.scale.set(this.rect.width * f, this.rect.height * f, 1)
+		// fisheye on the spacing only: wider gaps in the middle, normal gaps farther out.
+		// cards never change size
+		const rx = this.rect.width * 1.2
+		const ry = this.rect.height * 1.2
+		this.x += SPREAD * rx * Math.tanh(this.x / rx)
+		this.y += SPREAD * ry * Math.tanh(this.y / ry)
 
 		this.position.x = this.x
 		this.position.y = this.y
