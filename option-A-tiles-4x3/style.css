@@ -117,3 +117,16 @@ figure{
 		background: linear-gradient(to right, #000 15%, transparent 30%, transparent 70%, #000 85%);
 	}
 }
+
+/* touch screens: let the page move by 1px so Safari's pull-to-refresh can work */
+@media (pointer: coarse){
+	html, body{
+		overflow: visible;
+		overscroll-behavior-y: auto;
+	}
+
+	body{
+		min-height: calc(100% + 1px);
+		min-height: calc(100lvh + 1px);
+	}
+}
