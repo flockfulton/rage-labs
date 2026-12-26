@@ -25,6 +25,9 @@ const TILT_DEPTH = 1200 // perspective: lower = stronger 3D look
 const GLARE = 0.07     // strength of the light spot under the mouse (0 = off)
 const LIFT = 0.01      // how much a card grows under the mouse (0.04 = 4%)
 
+const OTHERS_DIM = 0.35 // how much the other cards darken while one is hovered (0 = off)
+const LIGHT_SHIFT = 0.35 // how far the light moves away from the mouse (0 = stays centered)
+
 // where the real mouse is (touch is ignored)
 const pointer = { x: 0, y: 0, inside: false, down: false, local: null }
 const trackPointer = (e) => {
@@ -238,6 +241,9 @@ class Core {
 		pointer.local = pointer.inside && !pointer.down && lightbox.hidden
 			? { x: pointer.x - box.left - ww / 2, y: wh / 2 - (pointer.y - box.top) }
 			: null
+
+		// how strongly any card is hovered right now (used to dim the others)
+		pointer.focus = Math.max(0, ...this.planes.map(plane => plane.hover))
 
 		this.planes.length
 			&& this.planes.forEach(plane =>
@@ -490,7 +496,9 @@ class Plane extends THREE.Object3D {
 		this.hover += (over - this.hover) * 0.12
 		this.mesh.scale.multiplyScalar(1 + LIFT * this.hover)
 		this.material.uniforms.u_hover.value = this.hover
-		this.material.uniforms.u_point.value.set(this.hx / 2 + 0.5, this.hy / 2 + 0.5)
+		// darken this card if another one has the mouse
+		this.material.uniforms.u_dim.value *= 1 - OTHERS_DIM * Math.max(0, pointer.focus - this.hover)
+		this.material.uniforms.u_point.value.set(0.5 - this.hx * LIGHT_SHIFT, 0.5 - this.hy * LIGHT_SHIFT)
 		const max_tilt = TILT_ANGLE * Math.PI / 180
 		this.material.uniforms.u_tilt.value.set(this.hx * max_tilt, -this.hy * max_tilt)
 		this.material.uniforms.u_card.value.set(this.mesh.scale.x, this.mesh.scale.y)
