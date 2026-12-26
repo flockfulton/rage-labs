@@ -102,21 +102,6 @@ figure{
 	z-index: 11;
 }
 
-/* phones: fade the left and right edges so the wall looks cropped */
-.edge-mask{
-	display: none;
-}
-
-@media (max-width: 600px){
-	.edge-mask{
-		display: block;
-		position: fixed;
-		inset: 0;
-		z-index: 1;
-		pointer-events: none;
-		background: linear-gradient(to right, #000 15%, transparent 30%, transparent 70%, #000 85%);
-	}
-}
 
 /* touch screens: let the page move by 1px so Safari's pull-to-refresh can work */
 @media (pointer: coarse){
