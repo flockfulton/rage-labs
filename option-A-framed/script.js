@@ -13,7 +13,7 @@ const multipliers = {
 	firefox: isWindows ? firefoxMultiplier * 2 : firefoxMultiplier
 }
 
-const SPREAD = 0.18   // extra gap in the middle (0 = off)
+const SPREAD = 0.08   // extra gap in the middle (0 = off)
 const TILE_RADIUS = 4 // px, subtle rounded corners
 const STAGGER = 0.1   // depth step between columns (vertical) and rows (horizontal)
 
@@ -362,8 +362,8 @@ class Plane extends THREE.Object3D {
 
 		// fisheye on the spacing only: wider gaps in the middle, normal gaps farther out.
 		// cards never change size
-		const rx = this.rect.width * 1.2
-		const ry = this.rect.height * 1.2
+		const rx = this.rect.width * 0.8
+		const ry = this.rect.height * 0.8
 		this.x += SPREAD * rx * Math.tanh(this.x / rx)
 		this.y += SPREAD * ry * Math.tanh(this.y / ry)
 
