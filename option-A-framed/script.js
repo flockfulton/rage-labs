@@ -517,7 +517,7 @@ class Plane extends THREE.Object3D {
 		this.material.uniforms.u_dim.value = rest + (1 - rest) * this.hover
 		this.material.uniforms.u_point.value.set(0.5 - this.hx * LIGHT_SHIFT, 0.5 - this.hy * LIGHT_SHIFT)
 		// full effect in the center, gentle at the edges so cards don't touch
-		this.strength = 0.2 + 0.8 * near
+		this.strength = near * near
 		const max_tilt = TILT_ANGLE * this.strength * Math.PI / 180
 		this.material.uniforms.u_tilt.value.set(this.hx * max_tilt, -this.hy * max_tilt)
 		this.material.uniforms.u_card.value.set(this.mesh.scale.x, this.mesh.scale.y)
