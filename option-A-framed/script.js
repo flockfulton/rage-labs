@@ -136,6 +136,11 @@ class Core {
 		this.addPlanes()
 		this.addEvents()
 		this.resize()
+
+		// start with one card dead center
+		const mid = this.planes[2]
+		this.tx = this.cx = mid.xOffset - mid.shift * (mid.rect.width + 1) / 2
+		this.ty = this.cy = mid.yOffset
 	}
 
 	addEvents() {
