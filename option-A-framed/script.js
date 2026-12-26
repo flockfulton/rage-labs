@@ -505,13 +505,15 @@ class Plane extends THREE.Object3D {
 		this.hx += (hx - this.hx) * 0.12
 		this.hy += (hy - this.hy) * 0.12
 		this.hover += (over - this.hover) * 0.12
-		this.mesh.scale.multiplyScalar(1 + LIFT * this.hover)
+		this.mesh.scale.multiplyScalar(1 + LIFT * near * this.hover)
 		this.material.uniforms.u_hover.value = this.hover
 		// everything rests slightly dim; only the card under the mouse lights up
 		const rest = this.material.uniforms.u_dim.value * (canHover ? IDLE_DIM : 1)
 		this.material.uniforms.u_dim.value = rest + (1 - rest) * this.hover
 		this.material.uniforms.u_point.value.set(0.5 - this.hx * LIGHT_SHIFT, 0.5 - this.hy * LIGHT_SHIFT)
-		const max_tilt = TILT_ANGLE * Math.PI / 180
+		// full effect in the center, gentle at the edges so cards don't touch
+		this.strength = 0.2 + 0.8 * near
+		const max_tilt = TILT_ANGLE * this.strength * Math.PI / 180
 		this.material.uniforms.u_tilt.value.set(this.hx * max_tilt, -this.hy * max_tilt)
 		this.material.uniforms.u_card.value.set(this.mesh.scale.x, this.mesh.scale.y)
 	}
