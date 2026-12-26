@@ -13,7 +13,10 @@ const multipliers = {
 	firefox: isWindows ? firefoxMultiplier * 2 : firefoxMultiplier
 }
 
-const SPREAD = 0.08   // extra gap in the middle (0 = off)
+const MIN_SIZE = 0.6  // card size far from the center (1 = full size)
+const FOCUS = 1.6     // how wide the focused area is, in cards
+const PAD = 0.93      // share of its slot a card fills (lower = bigger gaps)
+const MIN_LIGHT = 0.55 // brightness far from the center
 const TILE_RADIUS = 4 // px, subtle rounded corners
 const STAGGER = 0.1   // depth step between columns (vertical) and rows (horizontal)
 
@@ -50,7 +53,7 @@ function fillGrid() {
 	const grid = document.querySelector('.js-grid')
 	const tiles = [...grid.children]
 
-	for (let n = 0; n < 20 && grid.offsetHeight < wh * 1.5; n++) {
+	for (let n = 0; n < 20 && (grid.offsetHeight < wh * 1.5 || (grid.children.length / 5) % 2); n++) {
 		tiles.forEach(tile => grid.appendChild(tile.cloneNode(true)))
 	}
 }
@@ -173,7 +176,7 @@ class Core {
 
 		this.planes.length
 			&& this.planes.forEach(plane =>
-				plane.update(this.cx, this.cy, this.max, this.diff, { x: 0, y: 0 }))
+				plane.update(this.cx, this.cy, this.max, this.diff))
 
 		this.renderer.render(this.scene, this.camera)
 	}
@@ -262,6 +265,7 @@ precision mediump float;
 uniform vec2 u_res;
 uniform vec2 u_size;
 uniform float u_radius;
+uniform float u_dim;
 
 uniform sampler2D u_texture;
 
@@ -291,7 +295,7 @@ void main() {
     float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - u_radius;
     float edge = 1.0 - smoothstep(-0.5, 0.5, d);
 
-    gl_FragColor = vec4(texel.rgb, texel.a * edge);
+    gl_FragColor = vec4(texel.rgb * u_dim, texel.a * edge);
 }
 `
 
@@ -311,6 +315,8 @@ class Plane extends THREE.Object3D {
 
 		this.my = 1 - ((i % 5) * STAGGER)                    // vertical depth (per column)
 
+		this.shift = Math.floor(i / 5) % 2   // every other row sits half a card over
+
 		this.geometry = geometry
 		this.material = material.clone()
 		this.material.transparent = true
@@ -320,6 +326,7 @@ class Plane extends THREE.Object3D {
 			u_res: { value: new THREE.Vector2(1, 1) },
 			u_size: { value: new THREE.Vector2(1, 1) },
 			u_diff: { value: 0 },
+			u_dim: { value: 1 },
 			u_radius: { value: TILE_RADIUS }
 		}
 
@@ -342,30 +349,30 @@ class Plane extends THREE.Object3D {
 		this.resize()
 	}
 
-	update = (x, y, max, diff, lens) => {
+	update = (x, y, max, diff) => {
 		const { right, bottom } = this.rect
 		const { u_diff } = this.material.uniforms
 
-		this.y = gsap.utils.wrap(
-			-(max.y - bottom),
-			bottom,
-			y * this.my
-		) - this.yOffset
+		const cw = this.rect.width + 1    // one slot in the grid
+		const ch = this.rect.height + 1
 
-		this.x = gsap.utils.wrap(
-			-(max.x - right),
-			right,
-			x
-		) - this.xOffset
+		// where the card would sit on a flat staggered wall, measured from the center, in cards
+		const u = gsap.utils.wrap(-max.x / 2, max.x / 2, x + this.shift * cw / 2 - this.xOffset) / cw
+		const v = gsap.utils.wrap(-max.y / 2, max.y / 2, y - this.yOffset) / ch
+		const r = Math.hypot(u, v)
+
+		// size by distance, and pull outer cards inward by the matching amount
+		const near = 1 / Math.cosh(r / FOCUS) ** 2
+		const size = MIN_SIZE + (1 - MIN_SIZE) * near
+		const reach = MIN_SIZE * r + (1 - MIN_SIZE) * FOCUS * Math.tanh(r / FOCUS)
+		const pull = r ? reach / r : 1
+
+		this.x = u * pull * cw
+		this.y = v * pull * ch
 
 		u_diff.value = diff
-
-		// fisheye on the spacing only: wider gaps in the middle, normal gaps farther out.
-		// cards never change size
-		const rx = this.rect.width * 0.8
-		const ry = this.rect.height * 0.8
-		this.x += SPREAD * rx * Math.tanh(this.x / rx)
-		this.y += SPREAD * ry * Math.tanh(this.y / ry)
+		this.material.uniforms.u_dim.value = MIN_LIGHT + (1 - MIN_LIGHT) * near
+		this.mesh.scale.set(this.rect.width * size * PAD, this.rect.height * size * PAD, 1)
 
 		this.position.x = this.x
 		this.position.y = this.y
