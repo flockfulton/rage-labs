@@ -22,6 +22,8 @@ const MIN_LIGHT = 0.55 // brightness far from the center
 const THROW = 0.35     // how much of the glide after release is kept (0 = none, 1 = full)
 const TILT_ANGLE = 14  // how far (degrees) a card tips under the mouse
 const TILT_DEPTH = 800 // perspective: lower = stronger 3D look
+const GLARE = 0.22     // strength of the light spot under the mouse (0 = off)
+const LIFT = 0.04      // how much a card grows under the mouse (0.04 = 4%)
 
 // where the real mouse is (touch is ignored)
 const pointer = { x: 0, y: 0, inside: false, down: false, local: null }
@@ -341,6 +343,9 @@ uniform vec2 u_res;
 uniform vec2 u_size;
 uniform float u_radius;
 uniform float u_dim;
+uniform float u_hover;  // 0 = not hovered, 1 = hovered
+uniform vec2 u_point;   // mouse position on the card, 0 to 1
+uniform float u_glare;
 
 uniform sampler2D u_texture;
 
@@ -370,7 +375,11 @@ void main() {
     float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - u_radius;
     float edge = 1.0 - smoothstep(-0.5, 0.5, d);
 
-    gl_FragColor = vec4(texel.rgb * u_dim, texel.a * edge);
+    // glare: a soft light spot that follows the mouse
+    float shine = smoothstep(0.75, 0.0, length((vUv - u_point) * vec2(u_res.x / u_res.y, 1.0)));
+    vec3 color = texel.rgb * mix(u_dim, 1.0, u_hover) + u_glare * u_hover * shine;
+
+    gl_FragColor = vec4(color, texel.a * edge);
 }
 `
 
@@ -392,6 +401,7 @@ class Plane extends THREE.Object3D {
 
 		this.hx = 0
 		this.hy = 0
+		this.hover = 0
 
 		this.shift = Math.floor(i / 5) % 2   // every other row sits half a card over
 
@@ -408,6 +418,9 @@ class Plane extends THREE.Object3D {
 			u_tilt: { value: new THREE.Vector2(0, 0) },
 			u_card: { value: new THREE.Vector2(1, 1) },
 			u_depth: { value: TILT_DEPTH },
+			u_hover: { value: 0 },
+			u_point: { value: new THREE.Vector2(0.5, 0.5) },
+			u_glare: { value: GLARE },
 			u_radius: { value: TILE_RADIUS }
 		}
 
@@ -461,6 +474,7 @@ class Plane extends THREE.Object3D {
 		// hover: the card tips away where the mouse is, like pressing on a credit card
 		let hx = 0
 		let hy = 0
+		let over = 0
 		const m = pointer.local
 		if (m) {
 			const dx = (m.x - this.x) / (this.mesh.scale.x / 2)
@@ -468,10 +482,15 @@ class Plane extends THREE.Object3D {
 			if (Math.abs(dx) <= 1 && Math.abs(dy) <= 1) {
 				hx = dx
 				hy = dy
+				over = 1
 			}
 		}
 		this.hx += (hx - this.hx) * 0.12
 		this.hy += (hy - this.hy) * 0.12
+		this.hover += (over - this.hover) * 0.12
+		this.mesh.scale.multiplyScalar(1 + LIFT * this.hover)
+		this.material.uniforms.u_hover.value = this.hover
+		this.material.uniforms.u_point.value.set(this.hx / 2 + 0.5, this.hy / 2 + 0.5)
 		const max_tilt = TILT_ANGLE * Math.PI / 180
 		this.material.uniforms.u_tilt.value.set(this.hx * max_tilt, -this.hy * max_tilt)
 		this.material.uniforms.u_card.value.set(this.mesh.scale.x, this.mesh.scale.y)
