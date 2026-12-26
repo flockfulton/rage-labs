@@ -12,6 +12,7 @@ const multipliers = {
 	firefox: isWindows ? firefoxMultiplier * 2 : firefoxMultiplier
 }
 
+const SPREAD = 0.18   // extra gap in the middle (0 = off)
 const TILE_RADIUS = 4 // px, subtle rounded corners
 const STAGGER = 0.1   // depth step between columns (vertical) and rows (horizontal)
 
@@ -354,11 +355,12 @@ class Plane extends THREE.Object3D {
 
 		u_diff.value = diff
 
-		// magnify tiles near the pointer, shrink the far ones (max growth 5%, fits the gap)
-		const reach = Math.max(ww, wh) * 0.35
-		const dist = Math.hypot(this.x - lens.x, this.y - lens.y)
-		const f = 0.9 + 0.15 * Math.exp(-(dist * dist) / (reach * reach))
-		this.mesh.scale.set(this.rect.width * f, this.rect.height * f, 1)
+		// fisheye on the spacing only: wider gaps in the middle, cards packed tight farther out.
+		// cards never change size
+		const rx = this.rect.width * 1.2
+		const ry = this.rect.height * 1.2
+		this.x += SPREAD * rx * Math.tanh(this.x / rx)
+		this.y += SPREAD * ry * Math.tanh(this.y / ry)
 
 		this.position.x = this.x
 		this.position.y = this.y
